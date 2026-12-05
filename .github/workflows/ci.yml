@@ -5,9 +5,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  schedule:
-    - cron: '0 6 * * 1'
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,22 +14,60 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  links:
-    name: Check README links
+  compile:
+    name: Compile (LilyGo T-Watch S3, Radio-SX1262)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Check links
-        uses: lycheeverse/lychee-action@v2
-        with:
-          args: >-
-            --no-progress --max-retries 2 --timeout 20
-            --accept 200,204,206,429
-            --exclude 'linkedin\.com' --exclude 'play\.google\.com'
-            README.md README.pl.md
-          fail: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      # The sketch targets LilyGoLib 0.2.1 (its API differs from 0.4.0) together with SensorLib 0.3.3,
+      # ESP32 core 3.3.0 and RadioLib 7.x (LilyGoLib 0.2.1 does not build with RadioLib 8).
+      - name: Install ESP32 core and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config set board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.0
+          arduino-cli lib install \
+            LilyGoLib@0.2.1 \
+            SensorLib@0.3.3 \
+            RadioLib@7.3.0 \
+            XPowersLib \
+            TinyGPSPlus \
+            ArduinoJson \
+            lvgl
+
+      # Library patch from the README: LVGL draw buffers halved in LV_Helper_v9.cpp (lines 202 and 204).
+      # The step fails loudly if the library file no longer matches, so the CI never builds unpatched.
+      - name: Patch LilyGoLib (LVGL buffers / 2)
+        run: |
+          f="$HOME/Arduino/libraries/LilyGoLib/src/LV_Helper_v9.cpp"
+          for n in 202 204; do
+            sed -n "${n}p" "$f" | grep -q 'ps_malloc(lv_buffer_size);' || { echo "::error::line $n of $f is not the expected ps_malloc(lv_buffer_size);"; exit 1; }
+          done
+          sed -i -e '202s|ps_malloc(lv_buffer_size);|ps_malloc(lv_buffer_size / 2);|' \
+                 -e '204s|ps_malloc(lv_buffer_size);|ps_malloc(lv_buffer_size / 2);|' "$f"
+          sed -n '202p;204p' "$f"
+
+      # arduino-cli needs the sketch folder to match the sketch name, and secrets.h is not in the repo.
+      - name: Prepare sketch folder and stub secrets.h
+        run: |
+          mkdir cyberpunk_watch
+          cp cyberpunk_watch.ino font_vt323_24.c font_vt323_48.c cyberpunk_watch/
+          cat > cyberpunk_watch/secrets.h <<'EOF'
+          #define WIFI_NETWORK_COUNT 1
+          static const char *WIFI_SSIDS[] = {"ci"};
+          static const char *WIFI_PASSES[] = {"ci"};
+          EOF
+
+      # Same settings as in the README (Board Revision: Radio-SX1262, 16M flash 3MB APP, USB CDC On Boot: Enabled).
+      - name: Compile
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:twatchs3:Revision=Radio_SX1262,CDCOnBoot=default,PartitionScheme=app3M_fat9M_16MB \
+            cyberpunk_watch
