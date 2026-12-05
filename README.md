@@ -1,26 +1,37 @@
-# Cyberpunk Watch Face - LilyGo T-Watch S3
+# Cyberpunk Watch Face (Cyberpunk-TWatch-S3)
 
-Cyberpunkowy watch face dla LilyGo T-Watch S3 (Radio-SX1262) z zielonym tekstem na czarnym tle.
+**Cyberpunk green-terminal watch face for LilyGo T-Watch S3 · Cyberpunkowa tarcza w stylu zielonego terminala dla LilyGo T-Watch S3**
 
-## Wygląd
+🇬🇧 English · [🇵🇱 Polski](README.pl.md)
 
-Zielony terminal (#00FF41) na czarnym tle, font Montserrat 48px.
-Godzina w dużym formacie, data poniżej.
+[![License](https://img.shields.io/github/license/pi0trdotsys/Cyberpunk-TWatch-S3)](LICENSE)
 
-## Hardware
+A cyberpunk watch face for the LilyGo T-Watch S3 (Radio-SX1262 variant): green text on a black background.
 
-- **Board:** LilyGo T-Watch S3, wariant Radio-SX1262
+## Look
+
+Green terminal (`#00FF41`) on black, VT323 font (48 px for the time, 24 px for the rest). Large time with the date below it, plus a battery bar and a step counter.
+
+## Features
+
+- Real-time clock and date from the RTC (PCF8563)
+- Battery bar (`[#####-----]`) with percentage and a charging marker
+- Step counter (`STEPS:`) from the watch's pedometer
+- Time sync over WiFi (timeapi.io, Europe/Warsaw) at start-up and every 4 hours; multiple WiFi networks supported
+- Auto-dimming: full brightness -> 2 s -> dimmed (level 30) -> 10 s -> screen off -> 15 s -> light sleep
+- Wake-up by touching the screen
+
+## Tech stack
+
+- **Board:** LilyGo T-Watch S3, Radio-SX1262 variant
 - **MCU:** ESP32-S3
 - **Display:** 240x240 px
+- Arduino C++ sketch (`cyberpunk_watch.ino`), LVGL fonts `font_vt323_24.c` / `font_vt323_48.c`
+- Libraries: [LilyGoLib](https://github.com/Xinyuan-LilyGO/LilyGoLib), [SensorLib](https://github.com/lewisxhe/SensorsLib) v0.3.3, [RadioLib](https://github.com/jgromes/RadioLib), LVGL v9 (bundled with LilyGoLib), ArduinoJson
 
-## Biblioteki
+## Getting started
 
-- [LilyGoLib](https://github.com/Xinyuan-LilyGO/LilyGoLib)
-- [SensorLib](https://github.com/lewisxhe/SensorsLib) v0.3.3
-- [RadioLib](https://github.com/jgromes/RadioLib)
-- LVGL v9 (dolaczony do LilyGoLib)
-
-## Ustawienia Arduino IDE
+Arduino IDE settings:
 
 - Board: LilyGo T-Watch S3
 - Board Revision: Radio-SX1262
@@ -28,21 +39,24 @@ Godzina w dużym formacie, data poniżej.
 - USB CDC On Boot: Enabled
 - CPU Frequency: 240MHz WiFi
 
-## Funkcje
+The sketch includes `secrets.h`, which is not part of the repository. Create it next to the sketch and define `WIFI_NETWORK_COUNT`, `WIFI_SSIDS` and `WIFI_PASSES` (the arrays used with `WiFiMulti`).
 
-- Wyswietlanie godziny i daty w czasie rzeczywistym (RTC PCF8563)
-- Auto-dimming: pelna jasnosc -> 5s -> przyciemnienie (DIM 30) -> 15s -> ekran off -> 30s -> light sleep
-- Wybudzenie dotykiem ekranu
+Upload requires manual download mode:
 
-## Upload
+1. Hold BOOT
+2. Press the crown (reset)
+3. Release BOOT while esptool shows "Connecting..."
 
-Wymaga recznego trybu download:
-1. Przytrzymaj BOOT
-2. Nacisnij crown (reset)
-3. Pusc BOOT podczas Connecting... w esptool
+### Library patches
 
-## Poprawki bibliotek
+- `instance.begin(NO_HW_GPS)` - required, the Radio-SX1262 variant has no GPS
+- LVGL buffers reduced to `lv_buffer_size / 2` in `LV_Helper_v9.cpp` (lines 202, 204)
+- `strftime()` replaced by `snprintf` with name tables (crash on an uninitialised RTC)
 
-- instance.begin(NO_HW_GPS) - wymagane, wariant Radio-SX1262 nie ma GPS
-- Bufory LVGL zmniejszone do lv_buffer_size / 2 w LV_Helper_v9.cpp (linie 202, 204)
-- strftime() zastapiony przez snprintf z tablicami nazw (crash na niezainicjalizowanym RTC)
+## Project status
+
+Active
+
+## License
+
+MIT — see [LICENSE](LICENSE)
