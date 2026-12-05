@@ -1,0 +1,14 @@
+# Local secrets (see README: copy secrets.h locally, never commit it)
+secrets.h
+
+# Arduino / build output
+build/
+*.elf
+*.bin
+*.map
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
