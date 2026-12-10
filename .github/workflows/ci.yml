@@ -19,11 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: arduino/setup-arduino-cli@v2
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2
 
       # The sketch targets LilyGoLib 0.2.1 (its API differs from 0.4.0) together with SensorLib 0.3.3,
       # ESP32 core 3.3.0 and RadioLib 7.x (LilyGoLib 0.2.1 does not build with RadioLib 8).
